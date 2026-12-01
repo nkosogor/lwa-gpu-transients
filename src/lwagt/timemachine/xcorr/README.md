@@ -1,3 +1,6 @@
-# timemachine.xcorr (planned)
+# timemachine.xcorr
 
-GPU cross-correlation of TBF voltages in short windows around candidates, for snapshot imaging.
+Correlates TBF voltages only inside windows placed at the dispersed arrival time of a pulse (per
+coarse or, with `nup > 1`, per fine channel); `ON - OFF` removes the steady sky. Output:
+`Visibilities` (XX, YY, upper triangle with autocorrelations, uncalibrated). Calibration and imaging
+are in `timemachine.localize`.
