@@ -41,7 +41,7 @@ skipped without a CUDA device).
 
 ## Status
 
-Under construction. Step 1: `core/` and repository scaffolding.
+Early development: `core/` is implemented; `timemachine/` and `voltagebeam/` are in progress.
 
 ## License
 

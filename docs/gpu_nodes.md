@@ -61,5 +61,5 @@ lwagt search <beam.raw> out/psr --dm-max 74 --chan-bw 0.0007477 --smear-ref 70 -
 ```
 
 Result for the B1133+16 wideband beam (12,288 channels, 250k x 1.34 ms, DM 0-74, 10,638 trials)
-against the development engine (`development engine`, QM 8): all 1,810,441 candidates identical
+against the validated development engine: all 1,810,441 candidates identical
 (DM, sample, width, S/N); brightest pulse S/N 53.94 in both; 0.68 kernel GPU-s on an RTX A4000 (reading the 6 GB file dominates the wall time).

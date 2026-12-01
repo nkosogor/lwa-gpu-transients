@@ -17,7 +17,7 @@ double-buffered ``cp.async`` staging). Search: running-mean baseline from block 
 the last stage, per-chunk robust boxcar statistics *per width* (plain + 3-sigma clipped pass on
 every ``stats_stride``-th 2048-sample tile), best-width S/N per sample, threshold, GPU candidate list.
 
-Validated configuration (``QM 8`` of the development code): int8 intermediates with scale 8
+Validated configuration: int8 intermediates with scale 8
 (clip at 15.9 sigma per intermediate subband; scale 16 clipped the brightest pulsar pulses).
 """
 
