@@ -47,7 +47,7 @@ lwagt = "lwagt.cli.main:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-lwagt = ["py.typed", "**/*.cu", "**/README.md"]
+lwagt = ["py.typed", "**/*.cu", "**/*.cuh", "**/README.md"]
 
 # ---------------------------------------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

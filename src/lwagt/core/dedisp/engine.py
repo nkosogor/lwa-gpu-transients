@@ -474,8 +474,8 @@ class GpuEngine:
         t0
             Native sample of column 0 (a multiple of 16); call repeatedly to fill the time range in units.
         """
-        if t0 % 16:
-            raise ValueError("t0 must be a multiple of 16")
+        if t0 < 0 or t0 % 16:
+            raise ValueError("t0 must be a non-negative multiple of 16")
         missing = [d for d in self.levels if d not in levels]
         if missing:
             raise ValueError(f"levels missing for decimations {missing}")

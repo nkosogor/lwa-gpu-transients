@@ -96,6 +96,8 @@ class LevelQuantizer:
         self.nrow = -(-self.nbeam // 64) * 64  # the beamformer's padded beam count
         self.qscale, self.chan_clip, self.time_clip = float(qscale), float(chan_clip), float(time_clip)
         self.zero_dm, self.alpha, self.device = bool(zero_dm), float(alpha), device
+        if not 0.0 < nmin_frac <= 1.0:
+            raise ValueError("nmin_frac must be in (0, 1]")
         self.nmin = int(nmin_frac * nt)
         with cp.cuda.Device(device):
             self._mod = _module()

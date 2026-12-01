@@ -251,7 +251,9 @@ class KTiledBeamformer(Beamformer):
         with cp.cuda.Device(self.device):
             T = self._repack(raw)
             for r, n in ((rfi32, 32), (rfi128, 128)):
-                if r is not None and (r.nt != T // n or r.nfreq != self.nchan * n or r.nbeam != self.nbeam):
+                if r is not None and (
+                    r.nt != T // n or r.nfreq != self.nchan * n or r.nbeam != self.nbeam or r.device != self.device
+                ):
                     raise ValueError(
                         f"N = {n} quantizer does not match: block gives ({self.nbeam}, {T // n}, {self.nchan * n})"
                     )

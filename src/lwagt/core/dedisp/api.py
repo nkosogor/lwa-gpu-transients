@@ -228,6 +228,9 @@ def search_levels(
     missing = [d for d in plan.levels if d not in levels]
     if missing:
         raise ValueError(f"levels missing for decimations {missing}")
+    for d in plan.levels:
+        if levels[d].ndim != 2 or levels[d].shape[0] != len(f):
+            raise ValueError(f"levels[{d}] must be (nchan, nt / {d})")
     nt = min(levels[d].shape[1] * d for d in plan.levels) // 16 * 16
     if backend == "auto":
         backend = "gpu" if gpu_available() else "numpy"
