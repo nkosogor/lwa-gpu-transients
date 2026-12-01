@@ -8,7 +8,7 @@ All engines implement :class:`Beamformer` (``set_weights``, ``form``) and reprod
   :mod:`~lwagt.timemachine.beamform.weights`) and, in the same kernel, each beam's run of ``nup``
   samples is Fourier transformed, detected, summed over polarisations, fftshifted and averaged. The beam
   voltages never leave the SM. ``nup`` = 32 or 128; requires ``nstand % 32 == 0``.
-* ``"int4kt"``: the int4 engine with a k-tiled operand layout (~1.3x faster, bit-identical N = 32 fp32
+* ``"int4kt"``: the int4 engine with a k-tiled operand layout (~2x faster, bit-identical N = 32 fp32
   output, ``tavg = 1``), dual N = 32 / 128 output from one pass and an RFI / int8 epilogue feeding the core
   dedispersion engine (:mod:`~lwagt.timemachine.beamform.ktiled`).
 * ``"generic"``: complex64 GEMM (cuBLAS) + cuFFT for any ``nup`` and unquantised weights (validation,

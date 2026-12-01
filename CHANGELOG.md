@@ -30,3 +30,7 @@ All notable changes are listed here (format: [Keep a Changelog](https://keepacha
   frame tie, StEFCal gain solver, DFT imager, 2-D Gaussian fit, `localize()`.
 - `lwagt.core.dedisp.search_levels` / `GpuEngine.load_levels` / `reference_search_levels`: search
   pre-quantised int8 levels without the prep pass; `dm0_mask` shared by the prep pass and its users.
+- `lwagt.timemachine.beamform`: engine `int4kt` (k-tiled int4 operands, persistent 2 x 2 k-tile
+  pipeline; ~2x faster than `int4`, bit-identical N = 32 fp32 output), dual N = 32 / 128 output
+  from one pass (`form_dual`), RFI / int8 epilogue writing the core engine's int8 levels
+  (`form_levels`, `LevelQuantizer`, `levels_reference`), per-device kernels for several GPUs.

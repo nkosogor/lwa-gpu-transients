@@ -4,7 +4,7 @@ Same products as the ``"int4"`` engine (the N = 32 fp32 output is bit-identical)
 
 * a **k-tiled operand layout**: voltages (repacked on the GPU) and weights (converted once per
   :meth:`~KTiledBeamformer.set_weights`) are stored so that every 32-byte k-tile of a CTA's 128 rows is
-  contiguous, and a persistent pipeline of 2 stages x 2 k-tiles (~1.3x faster than ``"int4"``);
+  contiguous, and a persistent pipeline of 2 stages x 2 k-tiles (~2x faster than ``"int4"``);
 * **dual N = 32 / 128** from one pass (:meth:`~KTiledBeamformer.form_dual`): the four 32-sample frames
   of a CTA form one 128-sample frame; output channel ``j`` of a coarse channel holds FFT bin
   ``(j + N / 2) % N`` (labels: :func:`~lwagt.timemachine.tbf.reader.fine_freqs` ``"shifted"``);

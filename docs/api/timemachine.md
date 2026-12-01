@@ -10,6 +10,10 @@
 
 ::: lwagt.timemachine.beamform.engine
 
+::: lwagt.timemachine.beamform.ktiled
+
+::: lwagt.timemachine.beamform.levels
+
 ::: lwagt.timemachine.beamform.reference
 
 ::: lwagt.timemachine.beamform.run
