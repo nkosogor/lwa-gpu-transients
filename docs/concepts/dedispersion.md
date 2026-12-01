@@ -65,6 +65,14 @@ The best width per sample is kept if it exceeds the threshold (default 6).
   synthetic data the GPU / reference S/N ratio of identical candidates has median 0.995, and narrow
   pulses (2-4 decimated samples) lose up to ~10 % to the subband approximation.
 
+## Pre-quantised input
+
+`search_levels(levels, freqs, tsamp, plan)` skips the prep pass and searches int8 levels
+`{d: (nchan, nt / d)}`, `rint(20 z_d)` of cleaned, unit-variance data decimated by `d` (sum of `d`
+samples / sqrt(d)), for every decimation of the plan. This is the hand-off from the time-machine
+beamformer's RFI / int8 epilogue; `GpuEngine.load_levels(levels, t0)` fills the engine in units and
+`GpuEngine.run()` searches them. `reference_search_levels` is the NumPy counterpart.
+
 ::: lwagt.core.dedisp.search
     options:
       show_root_heading: false

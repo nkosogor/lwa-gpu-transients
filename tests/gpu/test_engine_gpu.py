@@ -98,3 +98,30 @@ def test_engine_timers_and_config():
         assert eng.timers[k] > 0
     with pytest.raises(ValueError):
         EngineConfig(ng1=4).validate()
+
+
+def test_search_levels_matches_search():
+    from lwagt.core.dedisp import ArraySource, EngineConfig, GpuEngine, search_levels
+    from lwagt.core.dedisp.api import _fp16_scale
+
+    pulses = [_pulse(20.0, 40.0, 0.008, 30, 256)]
+    x, f = _beam(5, nchan=256, nt=1 << 16, pulses=pulses)
+    plan = make_plan(f, TS, dm_max=60)
+    # the prep pass of search(); its levels searched again without a prep pass
+    perm = np.argsort(-f, kind="stable")
+    eng = GpuEngine(f[perm], x.shape[1], TS, plan, EngineConfig())
+    eng.prep(ArraySource(x, 65536, perm=perm, scale=_fp16_scale(x, perm, 65536)))
+    levels = {d: eng.Q[d][1].copy() for d in plan.levels}
+    for d in plan.levels:
+        eng.run_level(d)
+    ref = eng.candidates()
+    eng.release()
+    h = search_levels(levels, f[perm], TS, plan, backend="gpu")
+    key = ["dm", "sample", "width"]
+    a, b = np.sort(ref, order=key), np.sort(h.candidates, order=key)
+    assert len(a) == len(b) and np.array_equal(a[key], b[key])
+    assert np.allclose(a["snr"], b["snr"], rtol=1e-5)
+    cg, ch = match(search(x, f, TS, plan, backend="gpu").clusters, pulses[0]), match(h.clusters, pulses[0])
+    assert ch is not None and ch["snr"] == pytest.approx(cg["snr"], rel=0.02)
+    with pytest.raises(RuntimeError):
+        GpuEngine(f[perm], x.shape[1], TS, plan).run()

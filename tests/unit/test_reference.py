@@ -2,7 +2,16 @@ import numpy as np
 import pytest
 
 from _helpers import match
-from lwagt.core.dedisp import decimate, dedisperse, make_plan, reference_search, search
+from lwagt.core.dedisp import (
+    decimate,
+    dedisperse,
+    dm0_mask,
+    make_plan,
+    prep_reference,
+    reference_search,
+    search,
+    search_levels,
+)
 from lwagt.core.dedisp.reference import search_series
 
 
@@ -70,3 +79,29 @@ def test_search_sorts_rows(pulse_data):
     a = search(x, f, ts, plan, backend="numpy", chunk=16384)
     b = search(x[perm], f[perm], ts, plan, backend="numpy", chunk=16384)
     assert match(a.clusters, pulses[0])["snr"] == pytest.approx(match(b.clusters, pulses[0])["snr"], rel=1e-4)
+
+
+def test_dm0_mask_samples_blocks_and_tail():
+    rng = np.random.default_rng(5)
+    s0 = rng.standard_normal((2, 4096)).astype(np.float32)
+    s0[0, 100] = 20.0  # single sample
+    s0[1, 640:704] += 1.5  # one 64-sample block (mean 1.5 = 12 sigma / sqrt(64))
+    m = dm0_mask(s0, n=4000)
+    assert m[0, 100] and m[1, 640:704].all() and m[:, 4000:].all()
+    assert m[:, :4000].sum() < 64 + 1 + 10
+
+
+def test_search_levels_matches_reference(pulse_data):
+    x, f, ts, pulses = pulse_data
+    plan = make_plan(f, ts, dm_max=40)
+    z, _ = prep_reference(x)
+    levels = {d: np.clip(np.rint(decimate(z, d) * 20.0), -127, 127).astype(np.int8) for d in (1, 2, 4, 8, 16)}
+    a = search(x, f, ts, plan, backend="numpy", chunk=16384)
+    b = search_levels(levels, f, ts, plan, backend="numpy", chunk=16384)
+    assert b.backend == "numpy" and len(a.candidates) == len(b.candidates)
+    assert np.array_equal(a.candidates, b.candidates)
+    perm = np.random.default_rng(1).permutation(len(f))
+    c = search_levels({d: v[perm] for d, v in levels.items()}, f[perm], ts, plan, backend="numpy", chunk=16384)
+    assert match(c.clusters, pulses[0])["snr"] == pytest.approx(match(a.clusters, pulses[0])["snr"], rel=1e-4)
+    with pytest.raises(ValueError):
+        search_levels({1: levels[1]}, f, ts, plan, backend="numpy")

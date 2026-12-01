@@ -26,6 +26,7 @@ from __future__ import annotations
 import logging
 import math
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -36,6 +37,7 @@ from ..candidates.table import CANDIDATE_DTYPE, empty_candidates
 from ..gpu import load_module, read_kernel_source
 from .physics import delay_samples_per_dm
 from .plan import DMPlan, Segment
+from .reference import dm0_mask
 from .subband import SubbandPlan
 
 log = logging.getLogger(__name__)
@@ -352,6 +354,7 @@ class GpuEngine:
         self.Q: dict[int, tuple[Any, NDArray]] = {}
         self.wall: dict[str, float] = {}
         self.rfi_masked = 0
+        self._prepared = False
         cp.cuda.Device().synchronize()
 
     # ------------------------------------------------------------------------------------------ helpers
@@ -426,13 +429,8 @@ class GpuEngine:
                         stream=s,
                     )  # fmt: skip
                     s0 = colsum[:L] / nC
-                    med = cp.median(s0[:n])
-                    mad = 1.4826 * cp.median(cp.abs(s0[:n] - med)) + 1e-12
-                    tmask = cp.abs(s0 - med) > cfg.time_clip * mad
-                    sb = (s0[: nb * B] - med).reshape(nb, B).mean(1) * np.float32(np.sqrt(B))
-                    tmask[: nb * B] |= cp.repeat(cp.abs(sb) > cfg.time_clip * mad, B)
+                    tmask = dm0_mask(s0, n, cfg.time_clip, B)
                     keep = (~tmask).astype(cp.float32)
-                    keep[n:] = 0
                     masked += tmask[:n].sum()
                 else:
                     s0 = cp.zeros(L, cp.float32)
@@ -460,8 +458,37 @@ class GpuEngine:
             tm.flush()
         self.rfi_masked = int(masked.get())
         self.wall["prep"] = time.time() - t_wall
+        self._prepared = True
         del X, Qb
         cp.get_default_memory_pool().free_all_blocks()
+
+    def load_levels(self, levels: Mapping[int, Any], t0: int = 0) -> None:
+        """Store pre-quantised int8 levels instead of running the prep pass (e.g. a beamformer epilogue).
+
+        Parameters
+        ----------
+        levels
+            ``{d: (nchan, n / d) int8}`` (NumPy or CuPy) for every decimation of the plan, rows in engine
+            order (descending frequency): ``rint(qscale * z_d)`` of the cleaned, unit-variance data
+            decimated by ``d`` (sum of ``d`` samples / sqrt(d)), with this engine's ``qscale``.
+        t0
+            Native sample of column 0 (a multiple of 16); call repeatedly to fill the time range in units.
+        """
+        if t0 % 16:
+            raise ValueError("t0 must be a multiple of 16")
+        missing = [d for d in self.levels if d not in levels]
+        if missing:
+            raise ValueError(f"levels missing for decimations {missing}")
+        self._alloc_host()
+        for d in self.levels:
+            x = levels[d]
+            if x.shape[0] != self.nchan or x.dtype != np.int8:
+                raise ValueError(f"level {d}: expected ({self.nchan}, n) int8, got {x.shape} {x.dtype}")
+            a = t0 // d
+            m = min(x.shape[1], self.nt // d - a)
+            if m > 0:
+                self.Q[d][1][:, a : a + m] = self.cp.asnumpy(x[:, :m])
+        self._prepared = True
 
     # ------------------------------------------------------------------------------------------ level pass
     def run_level(self, d: int) -> int:
@@ -688,10 +715,16 @@ class GpuEngine:
             recs.append(r)
         return np.concatenate(recs) if recs else empty_candidates()
 
-    def run(self, source: Source, preprocess: Optional[Callable[[Any], None]] = None) -> NDArray:
-        """Prep pass + every level; returns the candidate table."""
+    def run(self, source: Optional[Source] = None, preprocess: Optional[Callable[[Any], None]] = None) -> NDArray:
+        """Prep pass + every level; returns the candidate table.
+
+        With ``source=None`` the prep pass is skipped and the levels stored with :meth:`load_levels` are searched.
+        """
         self.found = []
-        self.prep(source, preprocess=preprocess)
+        if source is not None:
+            self.prep(source, preprocess=preprocess)
+        elif not self._prepared:
+            raise RuntimeError("no input: pass a source or call load_levels() first")
         for d in self.levels:
             self.run_level(d)
         return self.candidates()
@@ -699,6 +732,7 @@ class GpuEngine:
     def release(self) -> None:
         """Free pinned host memory and GPU tables."""
         self.Q.clear()
+        self._prepared = False
         self.tables.clear()
         self.cp.get_default_memory_pool().free_all_blocks()
         self.cp.get_default_pinned_memory_pool().free_all_blocks()

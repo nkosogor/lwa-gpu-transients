@@ -25,18 +25,28 @@ from __future__ import annotations
 
 import logging
 import math
-from typing import Optional
+from collections.abc import Mapping
+from typing import Any, Optional
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from ..candidates.table import CANDIDATE_DTYPE, empty_candidates
+from ..rfi.stats import xp_of
 from .physics import delay_samples_per_dm
 from .plan import DMPlan, Segment
 
 log = logging.getLogger(__name__)
 
-__all__ = ["decimate", "dedisperse", "prep_reference", "reference_search", "search_series"]
+__all__ = [
+    "decimate",
+    "dedisperse",
+    "dm0_mask",
+    "prep_reference",
+    "reference_search",
+    "reference_search_levels",
+    "search_series",
+]
 
 TILE = 2048
 CLIP_CORR = 0.98657  # std of a 3-sigma-truncated unit Gaussian
@@ -265,6 +275,67 @@ def search_series(
     return out
 
 
+def dm0_mask(s0: Any, n: Optional[int] = None, time_clip: float = 5.0, block: int = BLOCK_BASELINE) -> Any:
+    """DM-0 time mask of the fast RFI pass (NumPy or CuPy, vectorised over leading axes).
+
+    Parameters
+    ----------
+    s0
+        (..., L) float32 band average of the normalised data.
+    n
+        Statistics (median, 1.4826 MAD) come from the first ``n`` samples (default ``L``); samples from
+        ``n`` on are masked.
+    time_clip
+        Threshold (robust sigma) for single samples and for ``block``-sample means (times sqrt(block)).
+
+    Returns
+    -------
+    array
+        Boolean (..., L), True where masked.
+    """
+    xp = xp_of(s0)
+    L = s0.shape[-1]
+    n = L if n is None else n
+    med = xp.median(s0[..., :n], axis=-1, keepdims=True)
+    mad = 1.4826 * xp.median(xp.abs(s0[..., :n] - med), axis=-1, keepdims=True) + 1e-12
+    tmask = xp.abs(s0 - med) > time_clip * mad
+    nb = n // block
+    if nb:
+        sb = (s0[..., : nb * block] - med).reshape((*s0.shape[:-1], nb, block)).mean(-1) * np.float32(np.sqrt(block))
+        tmask[..., : nb * block] |= xp.repeat(xp.abs(sb) > time_clip * mad, block, axis=-1)
+    tmask[..., n:] = True
+    return tmask
+
+
+def _search_prepared(
+    level: Any, f: NDArray, tsamp: float, plan: DMPlan, threshold: float, chunk: int, stats_stride: int, detrend: int
+) -> NDArray:
+    """Dedisperse and search every plan segment; ``level(d)`` returns the (nchan, nt / d) data at decimation d."""
+    recs = []
+    for d in plan.levels:
+        zd = level(d)
+        ntd = zd.shape[1]
+        seg: Segment
+        for seg in (s for s in plan.segments if s.d == d):
+            w = np.asarray(seg.widths)
+            pre = int((w.max() - 1) // 2)
+            post = chunk + int(w.max()) + 2
+            ser = dedisperse(zd, f, tsamp * d, seg.dms, pre=pre, post=post)
+            for r, smp, wi, snr in search_series(
+                ser, seg.widths, chunk, threshold, stats_stride, detrend, pre=pre, ntd=ntd
+            ):
+                rec = np.zeros(len(r), CANDIDATE_DTYPE)
+                rec["snr"] = snr
+                rec["dm"] = seg.dms[r]
+                rec["sample"] = smp * d + (d - 1) // 2
+                rec["time"] = (rec["sample"] + 0.5) * tsamp
+                rec["width"] = w[wi] * d
+                rec["d"] = d
+                recs.append(rec)
+            log.debug("reference: d=%d DM %.2f-%.2f done", d, seg.dm_lo, seg.dm_hi)
+    return np.concatenate(recs) if recs else empty_candidates()
+
+
 def reference_search(
     data: ArrayLike,
     freqs_mhz: ArrayLike,
@@ -306,26 +377,45 @@ def reference_search(
     if np.any(np.diff(f) > 0):
         raise ValueError("rows must be sorted by descending frequency")
     z, _ = prep_reference(data, rfi=rfi, block=prep_block, chan_clip=chan_clip, time_clip=time_clip)
-    recs = []
-    for d in plan.levels:
-        zd = decimate(z, d, qscale)
-        ntd = zd.shape[1]
-        seg: Segment
-        for seg in (s for s in plan.segments if s.d == d):
-            w = np.asarray(seg.widths)
-            pre = int((w.max() - 1) // 2)
-            post = chunk + int(w.max()) + 2
-            ser = dedisperse(zd, f, tsamp * d, seg.dms, pre=pre, post=post)
-            for r, smp, wi, snr in search_series(
-                ser, seg.widths, chunk, threshold, stats_stride, detrend, pre=pre, ntd=ntd
-            ):
-                rec = np.zeros(len(r), CANDIDATE_DTYPE)
-                rec["snr"] = snr
-                rec["dm"] = seg.dms[r]
-                rec["sample"] = smp * d + (d - 1) // 2
-                rec["time"] = (rec["sample"] + 0.5) * tsamp
-                rec["width"] = w[wi] * d
-                rec["d"] = d
-                recs.append(rec)
-            log.debug("reference: d=%d DM %.2f-%.2f done", d, seg.dm_lo, seg.dm_hi)
-    return np.concatenate(recs) if recs else empty_candidates()
+    return _search_prepared(lambda d: decimate(z, d, qscale), f, tsamp, plan, threshold, chunk, stats_stride, detrend)
+
+
+def reference_search_levels(
+    levels: Mapping[int, ArrayLike],
+    freqs_mhz: ArrayLike,
+    tsamp: float,
+    plan: DMPlan,
+    *,
+    threshold: float = 6.0,
+    chunk: int = 65536,
+    stats_stride: int = 4,
+    detrend: int = 4096,
+    qscale: float = 20.0,
+) -> NDArray:
+    """Search pre-quantised int8 levels on the CPU (what :func:`reference_search` does after its prep pass).
+
+    Parameters
+    ----------
+    levels
+        ``{d: (nchan, nt / d) int8}`` for every decimation of the plan: ``rint(qscale * z_d)`` of the
+        cleaned, unit-variance data decimated by ``d`` (as written by the engine's prep pass).
+    freqs_mhz
+        Row frequencies (MHz), descending.
+    qscale
+        Quantisation scale of the levels.
+
+    Returns
+    -------
+    numpy.ndarray
+        Candidate table, as :func:`reference_search`.
+    """
+    f = np.asarray(freqs_mhz, np.float64)
+    if np.any(np.diff(f) > 0):
+        raise ValueError("rows must be sorted by descending frequency")
+    missing = [d for d in plan.levels if d not in levels]
+    if missing:
+        raise ValueError(f"levels missing for decimations {missing}")
+    return _search_prepared(
+        lambda d: np.asarray(levels[d], np.float32) / np.float32(qscale),
+        f, tsamp, plan, threshold, chunk, stats_stride, detrend,
+    )  # fmt: skip

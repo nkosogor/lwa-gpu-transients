@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
@@ -13,11 +14,11 @@ from numpy.typing import ArrayLike, NDArray
 from ..candidates.cluster import cluster_candidates
 from ..gpu import gpu_available
 from .plan import RECOMMENDED_PRESET, DMPlan, make_plan
-from .reference import reference_search
+from .reference import reference_search, reference_search_levels
 
 log = logging.getLogger(__name__)
 
-__all__ = ["SearchResult", "search"]
+__all__ = ["SearchResult", "search", "search_levels"]
 
 
 @dataclass
@@ -154,10 +155,108 @@ def search(
     else:
         raise ValueError(f"unknown backend {backend!r}")
     timers["wall"] = time.time() - t0
-    cl = cluster_candidates(cands, cluster_dt, cluster_ddm, cluster_dlog2w) if cluster else None
+    return _result(cands, plan, backend, timers, cluster, cluster_dt, cluster_ddm, cluster_dlog2w)
+
+
+def _result(
+    cands: NDArray, plan: DMPlan, backend: str, timers: dict, cluster: bool, dt: float, ddm: float, dlog2w: float
+) -> SearchResult:
     from ..candidates.table import empty_clusters
 
+    cl = cluster_candidates(cands, dt, ddm, dlog2w) if cluster else None
     log.info("%s search: %d trials, %d candidates, %.1f s", backend, plan.ntrials, len(cands), timers["wall"])
     return SearchResult(
         candidates=cands, clusters=cl if cl is not None else empty_clusters(), plan=plan, backend=backend, timers=timers
     )
+
+
+def search_levels(
+    levels: Mapping[int, Any],
+    freqs_mhz: ArrayLike,
+    tsamp: float,
+    plan: Optional[DMPlan] = None,
+    *,
+    dm_max: float = 1000.0,
+    dm_min: float = 0.0,
+    preset: str = RECOMMENDED_PRESET,
+    threshold: float = 6.0,
+    qscale: float = 20.0,
+    backend: str = "auto",
+    chunk: int = 65536,
+    stats_stride: int = 4,
+    detrend: int = 4096,
+    cluster: bool = True,
+    cluster_dt: float = 0.1,
+    cluster_ddm: float = 1.0,
+    cluster_dlog2w: float = 0.0,
+    device: int = 0,
+    engine_kwargs: Optional[dict] = None,
+) -> SearchResult:
+    """Search pre-quantised int8 levels (input already cleaned and quantised, no prep pass).
+
+    The levels are what the engine's prep pass would produce: ``rint(qscale * z_d)`` of the cleaned,
+    unit-variance data decimated by ``d`` (sum of ``d`` samples / sqrt(d)), e.g. from the
+    beamformer's RFI / int8 epilogue (:class:`lwagt.timemachine.beamform.LevelQuantizer`).
+
+    Parameters
+    ----------
+    levels
+        ``{d: (nchan, nt / d) int8}`` (NumPy or CuPy) for every decimation of the plan (``1, 2, 4, 8, 16``
+        covers every plan); rows in the order of ``freqs_mhz``.
+    freqs_mhz
+        Frequency of every row (MHz).
+    tsamp
+        Sampling time of level 1 (s).
+    qscale
+        Quantisation scale of the levels (the engine's ``qscale``).
+    plan, dm_max, dm_min, preset, threshold, backend, chunk, stats_stride, detrend, cluster, cluster_dt, cluster_ddm, cluster_dlog2w, device, engine_kwargs
+        As in :func:`search`.
+
+    Returns
+    -------
+    SearchResult
+    """
+    f = np.asarray(freqs_mhz, np.float64)
+    if 1 not in levels:
+        raise ValueError("levels must contain decimation 1")
+    if levels[1].ndim != 2 or levels[1].shape[0] != len(f):
+        raise ValueError("levels must be (nchan, nt / d) with one frequency per row")
+    perm = np.argsort(-f, kind="stable")
+    fs = f[perm]
+    if plan is None:
+        plan = make_plan(fs, tsamp, dm_max=dm_max, dm_min=dm_min, preset=preset)
+    missing = [d for d in plan.levels if d not in levels]
+    if missing:
+        raise ValueError(f"levels missing for decimations {missing}")
+    nt = min(levels[d].shape[1] * d for d in plan.levels) // 16 * 16
+    if backend == "auto":
+        backend = "gpu" if gpu_available() else "numpy"
+    t0 = time.time()
+    timers: dict[str, float] = {}
+    ordered = bool(np.all(perm == np.arange(len(f))))
+    if backend == "gpu":
+        from .engine import EngineConfig, GpuEngine
+
+        cfg = EngineConfig(
+            chunk=chunk, threshold=threshold, stats_stride=stats_stride, detrend=detrend, qscale=qscale,
+            device=device, **(engine_kwargs or {}),
+        )  # fmt: skip
+        eng = GpuEngine(fs, nt, tsamp, plan, cfg)
+        eng.load_levels({d: levels[d] if ordered else levels[d][perm] for d in plan.levels})
+        cands = eng.run()
+        timers.update(eng.timers)
+        eng.release()
+    elif backend == "numpy":
+        lv = {d: (np.asarray(_host(levels[d]))[:, : nt // d])[perm] for d in plan.levels}
+        cands = reference_search_levels(
+            lv, fs, tsamp, plan, threshold=threshold, chunk=chunk, stats_stride=stats_stride, detrend=detrend,
+            qscale=qscale,
+        )  # fmt: skip
+    else:
+        raise ValueError(f"unknown backend {backend!r}")
+    timers["wall"] = time.time() - t0
+    return _result(cands, plan, backend, timers, cluster, cluster_dt, cluster_ddm, cluster_dlog2w)
+
+
+def _host(x: Any) -> Any:
+    return x.get() if hasattr(x, "get") and not isinstance(x, np.ndarray) else x

@@ -4,6 +4,8 @@ Public API
 ----------
 :func:`search`
     One call from a (nchan, nt) dynamic spectrum to candidates and clusters (GPU or NumPy backend).
+:func:`search_levels`
+    The same from pre-quantised int8 levels (input already cleaned, e.g. by the beamformer epilogue).
 :func:`make_plan`, :class:`DMPlan`, :class:`Segment`
     Smearing-aware DM / decimation / width plans.
 :func:`reference_search`
@@ -18,10 +20,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from .api import SearchResult, search
+from .api import SearchResult, search, search_levels
 from .physics import band_delay_per_dm, delay_samples_per_dm, dm_delay, intra_channel_smearing
 from .plan import RECOMMENDED_PRESET, DMPlan, Segment, log_widths, make_plan, parse_preset
-from .reference import decimate, dedisperse, prep_reference, reference_search
+from .reference import decimate, dedisperse, dm0_mask, prep_reference, reference_search, reference_search_levels
 from .subband import SubbandPlan
 
 __all__ = [
@@ -37,6 +39,7 @@ __all__ = [
     "decimate",
     "dedisperse",
     "delay_samples_per_dm",
+    "dm0_mask",
     "dm_delay",
     "intra_channel_smearing",
     "log_widths",
@@ -44,7 +47,9 @@ __all__ = [
     "parse_preset",
     "prep_reference",
     "reference_search",
+    "reference_search_levels",
     "search",
+    "search_levels",
 ]
 
 

@@ -28,3 +28,5 @@ All notable changes are listed here (format: [Keep a Changelog](https://keepacha
   beamformer with fused N = 32 / 128 up-channelisation (engine registry, generic and NumPy engines),
   all-sky hexagonal beam grid, correlator with dispersion-delayed ON / OFF windows, gain application,
   frame tie, StEFCal gain solver, DFT imager, 2-D Gaussian fit, `localize()`.
+- `lwagt.core.dedisp.search_levels` / `GpuEngine.load_levels` / `reference_search_levels`: search
+  pre-quantised int8 levels without the prep pass; `dm0_mask` shared by the prep pass and its users.
