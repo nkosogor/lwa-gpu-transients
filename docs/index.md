@@ -6,8 +6,9 @@ GPU-accelerated single-pulse / fast-transient searches for the OVRO-LWA.
   (CuPy + CUDA kernels compiled at run time) with a pure-NumPy reference implementation, an RFI
   excision chain, per-width S/N normalisation and friends-of-friends clustering of candidates,
   data I/O and a single-pulse diagnostic panel.
-* **`lwagt.timemachine`** (planned): raw TBF voltage dumps, beamforming, imaging and localisation.
-* **`lwagt.voltagebeam`** (planned): real-time voltage-beam products.
+* **`lwagt.voltagebeam`**: raw DRX voltage beams -> GPU channelisation -> search ([Voltage beams](concepts/voltagebeam.md)).
+* **`lwagt.timemachine`**: TBF voltage dumps, tensor-core beamforming, all-sky beam grids, ON / OFF
+  correlation, imaging and localisation ([Time machine](concepts/timemachine.md)).
 
 ```python
 from lwagt.core.dedisp import search

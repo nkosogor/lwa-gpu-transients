@@ -6,9 +6,9 @@ core
     Shared components: dedispersion engine (GPU + NumPy reference), RFI excision, candidate
     statistics and clustering, data I/O and plotting.
 timemachine
-    Raw TBF voltage dumps: beamforming, all-sky beam grids, imaging and localisation (planned).
+    Raw TBF voltage dumps: beamforming, all-sky beam grids, correlation, imaging and localisation.
 voltagebeam
-    Real-time voltage-beam products: channelisation and single-pulse search (planned).
+    Raw DRX voltage beams: GPU channelisation, PSRFITS I/O and single-pulse search.
 """
 
 from __future__ import annotations

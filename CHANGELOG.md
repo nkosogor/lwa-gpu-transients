@@ -20,3 +20,11 @@ All notable changes are listed here (format: [Keep a Changelog](https://keepacha
   `lwagt.core.synth`: synthetic dispersed, scattered pulses. `lwagt.core.utils.disable_thp()`.
 - `lwagt` command line: `search`, `convert`, `synth`, `panel`, `info`.
 - Design hook for two up-channelisation branches (`UpchannelBranch`, `DEFAULT_TM_BRANCHES`).
+- `lwagt.voltagebeam`: read-only DRX reader (frames placed by time tag, both tunings), GPU / NumPy
+  channeliser (N-point C2C FFT, Stokes I, 2,3,5,7-smooth FFT lengths) writing fp16 filterbanks and
+  8-bit PSRFITS, PSRFITS reader and converter, recommended search chain, scattered-profile fits,
+  giant-pulse panels; CLI `vb-channelize`, `vb-search`.
+- `lwagt.timemachine`: TBF reader (timing from `seq`, fine-channel labels), int4 / int8 tensor-core
+  beamformer with fused N = 32 / 128 up-channelisation (engine registry, generic and NumPy engines),
+  all-sky hexagonal beam grid, correlator with dispersion-delayed ON / OFF windows, gain application,
+  frame tie, StEFCal gain solver, DFT imager, 2-D Gaussian fit, `localize()`.

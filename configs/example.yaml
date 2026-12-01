@@ -15,6 +15,7 @@ data_roots:
 cal_tables:
   bandpass: /path/to/calibration/bandpass_table
   delays: /path/to/calibration/delay_table
+  antenna_enu: /path/to/antenna_enu.npy    # (nstand, 3) ENU antenna positions (m) for beam weights / imaging
 
 # Fast local scratch for intermediate products (e.g. a RAM disk or local NVMe).
 scratch: $TMPDIR/lwagt_scratch

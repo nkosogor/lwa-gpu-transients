@@ -6,10 +6,13 @@ GPU-accelerated single-pulse / fast-transient searches for the OVRO-LWA.
   kernels compiled at run time, int8 storage, smearing-aware DM plan) with a pure-NumPy reference
   implementation, GPU RFI excision chain, per-width S/N normalisation, friends-of-friends candidate
   clustering, raw/HDF5 I/O and a single-pulse diagnostic panel.
-- **timemachine/** (planned): raw TBF voltage dumps (time machine), tensor-core beamforming,
-  all-sky beam grids, cross-correlation imaging and localisation.
-- **voltagebeam/** (planned): real-time voltage-beam products, GPU channelisation and single-pulse
-  search (e.g. Crab giant pulses).
+- **voltagebeam/**: raw DRX voltage beams -> GPU channeliser (fp16 filterbank and/or 8-bit
+  PSRFITS) -> high-pass + RFI chain + dedispersion -> clustered candidates, giant-pulse panels and
+  scattering fits; PSRFITS reader / converter.
+- **timemachine/**: TBF reader and timing, int4 / int8 tensor-core beamformer with fused N = 32 / 128
+  up-channelisation, all-sky hexagonal beam grid, correlator with dispersion-delayed ON / OFF
+  windows, calibration helpers, GPU DFT imaging and localisation. The fused end-to-end search is not
+  included yet.
 
 ## Install
 
@@ -31,6 +34,8 @@ print(res.clusters[:10])                              # one row per event, sorte
 ```bash
 lwagt search beam.f16 out/beam --dm-max 1000          # raw + JSON beam -> candidates, clusters
 lwagt panel beam.f16 --t 76.95 --dm 4.84 --out pulse.png
+lwagt vb-channelize beam.drx fb --dm 57                 # DRX voltage beam -> fb_t1.f16, fb_t2.f16
+lwagt vb-search fb_t2.f16 out/t2 --dm-max 120 --plots   # -> candidates, clusters, panels
 ```
 
 Site-specific settings (data roots, calibration tables, scratch) go into a YAML file, see
@@ -41,7 +46,8 @@ skipped without a CUDA device).
 
 ## Status
 
-Early development: `core/` is implemented; `timemachine/` and `voltagebeam/` are in progress.
+Early development: `core/` and `voltagebeam/` are implemented; `timemachine/` has the reader,
+beamformer and localisation; the fused time-machine pipeline is in progress.
 
 ## License
 

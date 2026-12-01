@@ -22,3 +22,5 @@ candidates -> friends-of-friends clusters -> vetoes / panels         (lwagt.core
 | `lwagt.core.plotting` | single-pulse panel |
 | `lwagt.core.channels` | FFT-order fix of up-channelised channels |
 | `lwagt.core.synth` | synthetic dispersed, scattered pulses in Gaussian / chi^2 noise |
+| `lwagt.voltagebeam` | DRX reader, GPU channeliser, PSRFITS I/O, voltage-beam search, giant-pulse plots |
+| `lwagt.timemachine` | TBF reader, tensor-core beamformer, beam grids, correlator, calibration, imaging |

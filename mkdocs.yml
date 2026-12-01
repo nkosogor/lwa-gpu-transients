@@ -38,7 +38,8 @@ nav:
       - RFI excision: concepts/rfi.md
       - Candidates: concepts/candidates.md
       - Data formats: concepts/io.md
-      - Time machine (planned): concepts/timemachine.md
+      - Voltage beams: concepts/voltagebeam.md
+      - Time machine: concepts/timemachine.md
   - GPU nodes: gpu_nodes.md
   - Development: development.md
   - API reference:
@@ -48,3 +49,5 @@ nav:
       - io: api/io.md
       - plotting: api/plotting.md
       - utilities: api/utils.md
+      - voltagebeam: api/voltagebeam.md
+      - timemachine: api/timemachine.md
