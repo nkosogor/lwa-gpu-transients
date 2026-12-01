@@ -1,0 +1,50 @@
+site_name: lwagt
+site_description: GPU-accelerated single-pulse searches for the OVRO-LWA
+repo_url: https://github.com/nkosogor/lwa-gpu-transients
+strict: true
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - content.code.copy
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: false
+            show_root_heading: true
+            members_order: source
+nav:
+  - Home: index.md
+  - Installation: install.md
+  - Quick start: quickstart.md
+  - Concepts:
+      - Overview: concepts/index.md
+      - Dedispersion: concepts/dedispersion.md
+      - RFI excision: concepts/rfi.md
+      - Candidates: concepts/candidates.md
+      - Data formats: concepts/io.md
+      - Time machine (planned): concepts/timemachine.md
+  - GPU nodes: gpu_nodes.md
+  - Development: development.md
+  - API reference:
+      - dedisp: api/dedisp.md
+      - rfi: api/rfi.md
+      - candidates: api/candidates.md
+      - io: api/io.md
+      - plotting: api/plotting.md
+      - utilities: api/utils.md
