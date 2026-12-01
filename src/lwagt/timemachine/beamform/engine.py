@@ -8,6 +8,9 @@ All engines implement :class:`Beamformer` (``set_weights``, ``form``) and reprod
   :mod:`~lwagt.timemachine.beamform.weights`) and, in the same kernel, each beam's run of ``nup``
   samples is Fourier transformed, detected, summed over polarisations, fftshifted and averaged. The beam
   voltages never leave the SM. ``nup`` = 32 or 128; requires ``nstand % 32 == 0``.
+* ``"int4kt"``: the int4 engine with a k-tiled operand layout (~1.3x faster, bit-identical N = 32 fp32
+  output, ``tavg = 1``), dual N = 32 / 128 output from one pass and an RFI / int8 epilogue feeding the core
+  dedispersion engine (:mod:`~lwagt.timemachine.beamform.ktiled`).
 * ``"generic"``: complex64 GEMM (cuBLAS) + cuFFT for any ``nup`` and unquantised weights (validation,
   odd array sizes).
 * ``"numpy"``: the CPU reference (tests, tiny arrays).
@@ -259,10 +262,17 @@ class TensorCoreBeamformer(Beamformer):
             return out
 
 
+def _ktiled(*a: Any, **k: Any) -> Beamformer:
+    from .ktiled import KTiledBeamformer
+
+    return KTiledBeamformer(*a, **k)
+
+
 #: Engine factories by name; see :func:`register_engine`.
 ENGINES: dict[str, Callable[..., Beamformer]] = {
     "int4": lambda *a, **k: TensorCoreBeamformer(*a, s4=True, **k),
     "int8": lambda *a, **k: TensorCoreBeamformer(*a, s4=False, **k),
+    "int4kt": _ktiled,
     "generic": GenericBeamformer,
     "numpy": NumpyBeamformer,
 }
@@ -276,7 +286,7 @@ def register_engine(name: str, factory: Callable[..., Beamformer]) -> None:
 def make_beamformer(
     engine: str, nchan: int, nstand: int, nup: int = 32, tavg: int = 1, favg: int = 1, device: int = 0
 ) -> Beamformer:
-    """Create a beamformer engine by name (``"int4"``, ``"int8"``, ``"generic"``, ``"numpy"`` or a registered one)."""
+    """Create a beamformer engine by name (``"int4"``, ``"int4kt"``, ``"int8"``, ``"generic"``, ``"numpy"`` or a registered one)."""
     if engine not in ENGINES:
         raise ValueError(f"unknown beamformer engine {engine!r}; available: {sorted(ENGINES)}")
     return ENGINES[engine](nchan, nstand, nup=nup, tavg=tavg, favg=favg, device=device)
