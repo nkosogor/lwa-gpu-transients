@@ -17,4 +17,4 @@ res.clusters[:10]                                   # one row per event, sorted 
 
 Start with [Installation](install.md) and the [Quick start](quickstart.md).
 
-License: TBD (BSD-3-Clause proposed).
+License: BSD-3-Clause.

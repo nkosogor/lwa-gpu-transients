@@ -8,7 +8,8 @@
 * Kernels are compiled on first use (~10-20 s) and cached as cubins in `$LWAGT_KERNEL_CACHE`
   (default `~/.cache/lwagt/kernels`); the key includes the source, options, device compute
   capability and CuPy version, so caches can be shared between nodes of the same GPU type. Put the
-  cache on a shared or local disk you own; it is safe to delete.
+  cache on a shared or local disk you own; it is safe to delete. Cached kernels are loaded and run
+  without verification, so the cache directory must not be writable by other users (e.g. `chmod 700`).
 * Choose the GPU with `CUDA_VISIBLE_DEVICES` or `device=` / `--gpu`.
 * Host memory: the engine keeps the int8 data of every decimation level in pinned memory
   (~1.9 x nchan x nt bytes). A 12,288-channel x 250k-sample beam needs ~6 GB pinned and ~13 GB RSS.

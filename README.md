@@ -45,4 +45,4 @@ Under construction. Step 1: `core/` and repository scaffolding.
 
 ## License
 
-TBD (BSD-3-Clause proposed; to be confirmed before release).
+BSD-3-Clause — see [LICENSE](LICENSE).

@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "lwagt: GPU-accelerated single-pulse searches for the OVRO-LWA"
 type: software
+license: BSD-3-Clause
 authors:
   - family-names: Kosogorov
     given-names: N.
