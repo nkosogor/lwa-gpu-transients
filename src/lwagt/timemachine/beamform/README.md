@@ -1,15 +1,15 @@
-# timemachine.beamform (planned)
+# timemachine.beamform
 
-Tensor-core (int8/fp16 GEMM) beamforming of calibrated TBF voltages onto beam grids, followed by
-up-channelisation (FFT of N coarse-channel samples) and detection to Stokes I.
+Coarse-channel-first beamforming: weights are evaluated at the coarse-channel centres, beams are
+formed on tensor cores (int8 or int4 operands) and each beam is up-channelised (N = 32 or 128 point
+FFT), detected and averaged in the same kernel (`kernels/bf.cu`).
 
-Notes for the implementation:
-
-* **FFT order**: the up-channelised fine channels must be labelled in physical order; see
-  `lwagt.core.channels.fft_relabel` (fine bin k of a coarse channel sits at offset (k + N/2) % N if the
-  FFT output is not shifted). Wrong labels cost ~50 % S/N at high DM.
-* **PFB inversion (deferred)**: the F-engine uses a 4-tap Hamming-windowed PFB. Up-channelising without
-  inverting it leaves the coarse-channel response (scalloping, leakage between neighbouring coarse
-  channels) in the fine channels; for narrow pulses at DM >~ 30 this costs about 8 % S/N. Not
-  implemented in this step.
-* Calibration tables (bandpass, delays) are read from paths in the site configuration (`cal_tables`).
+* **Engines** (`engine.py`): `int4`, `int8` (fused tensor-core), `generic` (complex GEMM + cuFFT,
+  any N), `numpy` (reference). New kernels plug in with `register_engine(name, factory)`; the factory
+  returns a `Beamformer` (`set_weights(W)`, `form(raw) -> (nbeam, nout, nchan * N / favg)`).
+  Validate a new engine against `beamform_reference` (see `tests/gpu/test_beamform_gpu.py`).
+* **FFT order**: output fine channels are fftshifted and labelled with `tbf.fine_freqs(..., "shifted")`.
+  Products labelled in FFT order must be fixed with `lwagt.core.channels.fft_relabel` (~50 % S/N at high DM).
+* **PFB inversion (deferred)**: the F-engine's 4-tap Hamming PFB is not inverted before
+  up-channelisation (about 8 % S/N for narrow pulses at DM >~ 30).
+* Antenna positions and calibration gains are inputs (from files named in the site configuration).
