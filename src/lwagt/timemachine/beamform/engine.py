@@ -61,6 +61,8 @@ class Beamformer(ABC):
     def __init__(self, nchan: int, nstand: int, nup: int = 32, tavg: int = 1, favg: int = 1, device: int = 0) -> None:
         if nup % favg:
             raise ValueError("nup must be a multiple of favg")
+        if nchan <= 0 or nstand <= 0:
+            raise ValueError("nchan and nstand must be positive")
         self.nchan, self.nstand, self.nup, self.tavg, self.favg, self.device = nchan, nstand, nup, tavg, favg, device
         self.nbeam = 0
 
@@ -226,6 +228,8 @@ class TensorCoreBeamformer(Beamformer):
 
     def form(self, raw: Any, out: Optional[Any] = None) -> Any:
         cp = self.cp
+        if tuple(raw.shape[1:]) != (self.nchan, self.nstand, 2):
+            raise ValueError(f"raw must have shape (T, {self.nchan}, {self.nstand}, 2), got {tuple(raw.shape)}")
         T = int(raw.shape[0])
         if T % self.block_multiple:
             raise ValueError(f"block length must be a multiple of {self.block_multiple}")

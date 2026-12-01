@@ -45,7 +45,11 @@ def format_card(key: str, value: Value = None, comment: str = "") -> bytes:
         card = f"{key:<8}= {_fmt_value(value)}"
         if comment:
             card += f" / {comment}"
-    card = card[:80]
+    if len(card) > 80:
+        if key in ("COMMENT", "HISTORY", ""):
+            card = card[:80]
+        else:
+            raise ValueError(f"FITS card for {key} longer than 80 characters")
     if not card.isascii():
         raise ValueError("FITS cards must be ASCII")
     return f"{card:<80}".encode("ascii")

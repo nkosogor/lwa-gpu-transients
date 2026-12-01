@@ -105,12 +105,17 @@ class TBFFile:
         fd = os.open(path, os.O_RDONLY)
         try:
             hsize, hblock = struct.unpack("<II", os.pread(fd, 8, 0))
+            fsize = os.fstat(fd).st_size
+            if not 0 < hsize <= min(hblock, fsize) - 8:
+                raise ValueError(f"{path}: invalid TBF header size")
             d = json.loads(os.pread(fd, hsize, 8))
             h = TBFHeader(
                 nchan=int(d["nchan"]), nstand=int(d["nstand"]), npol=int(d["npol"]), bw_hz=float(d["bw_hz"]),
                 sfreq=float(d["sfreq"]), seq=int(d["seq"]), hblock=int(hblock), raw=d,
             )  # fmt: skip
-            nsamp = (os.fstat(fd).st_size - hblock) // h.sample_bytes
+            if h.nchan <= 0 or h.nstand <= 0 or h.npol <= 0:
+                raise ValueError(f"{path}: invalid TBF dimensions")
+            nsamp = (fsize - hblock) // h.sample_bytes
         except Exception:
             os.close(fd)
             raise

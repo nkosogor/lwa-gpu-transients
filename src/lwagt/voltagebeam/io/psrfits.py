@@ -80,6 +80,8 @@ class PsrfitsFile:
                         o += n * _TSIZE[t]
                     if o != int(h["NAXIS1"]):
                         raise ValueError(f"{path}: SUBINT columns ({o} bytes) do not match NAXIS1")
+                    if dpos + _data_size(h) > size + BLOCK:
+                        raise ValueError(f"{path}: SUBINT table extends past the end of the file")
                     return cls(Path(path), primary, h, dpos, cols, fd)
                 pos = dpos + _data_size(h)
             raise ValueError(f"{path}: no SUBINT table")
@@ -177,7 +179,10 @@ def _data_size(h: dict[str, Any]) -> int:
     size = abs(int(h.get("BITPIX", 8))) // 8
     for i in range(1, n + 1):
         size *= int(h[f"NAXIS{i}"])
-    size = (size + int(h.get("PCOUNT", 0))) * int(h.get("GCOUNT", 1))
+    pcount, gcount = int(h.get("PCOUNT", 0)), int(h.get("GCOUNT", 1))
+    if size < 0 or pcount < 0 or gcount < 0:
+        raise ValueError("invalid FITS header: negative data size")
+    size = (size + pcount) * gcount
     return size + (-size) % BLOCK
 
 
@@ -440,6 +445,8 @@ def psrfits_to_raw(
         The output path.
     """
     xp = _xp(backend)
+    if Path(out).resolve() == Path(path).resolve():
+        raise ValueError("output path must differ from the input file")
     with PsrfitsFile.open(path) as pf:
         nchan, nsblk = pf.nchan, pf.nsblk
         n = pf.nrows - start if nrows <= 0 else min(nrows, pf.nrows - start)

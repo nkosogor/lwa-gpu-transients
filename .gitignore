@@ -33,3 +33,5 @@ config.local.*
 
 # docs build output
 site/
+*.drx
+vb_example/
