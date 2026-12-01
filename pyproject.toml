@@ -1,0 +1,95 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lwagt"
+version = "0.1.0.dev0"
+description = "GPU-accelerated single-pulse / fast-transient searches for the OVRO-LWA"
+readme = "README.md"
+# CI tests 3.10-3.12; 3.9 is kept installable for existing GPU-node environments.
+requires-python = ">=3.9"
+authors = [{ name = "N. Kosogorov" }]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+    "numpy>=1.22",
+    "scipy>=1.8",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+gpu = ["cupy-cuda12x>=12.0"]
+hdf5 = ["h5py>=3.6"]
+plot = ["matplotlib>=3.5"]
+imaging = ["astropy>=5.0", "matplotlib>=3.5"]
+dev = [
+    "pytest>=7",
+    "ruff>=0.5",
+    "mypy>=1.8",
+    "pre-commit>=3",
+    "mkdocs>=1.5",
+    "mkdocs-material>=9",
+    "mkdocstrings[python]>=0.24",
+    "h5py>=3.6",
+    "matplotlib>=3.5",
+    "types-PyYAML",
+]
+
+[project.scripts]
+lwagt = "lwagt.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+lwagt = ["py.typed", "**/*.cu", "**/README.md"]
+
+# ---------------------------------------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "gpu: needs CuPy and a CUDA device (auto-skipped otherwise)",
+    "regression: runs on real data; needs LWAGT_REGRESSION_* environment variables",
+    "slow: takes more than a few seconds on a laptop CPU",
+]
+filterwarnings = ["error::DeprecationWarning:lwagt.*"]
+
+# ---------------------------------------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY", "RUF", "SIM", "C4"]
+ignore = [
+    "E741",    # short physics names (l, I) are fine
+    "RUF002",  # unicode in docstrings (sigma, times)
+    "RUF003",
+    "UP007",   # keep Optional[...] readable on 3.9
+    "UP045",
+    "SIM108",
+    "C408",    # dict(a=1) keyword calls are clearer for physics parameter sets
+    "RUF046",
+    "E501",    # long lines are handled by the formatter
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["NPY002"]
+
+# ---------------------------------------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.10"
+files = ["src/lwagt"]
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = false
+disallow_untyped_defs = false
+no_implicit_optional = true
+# lenient: NumPy 2.x stubs reject ndarray.min()/max() without arguments (false positives)
+disable_error_code = ["call-overload"]

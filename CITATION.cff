@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "lwagt: GPU-accelerated single-pulse searches for the OVRO-LWA"
+type: software
+authors:
+  - family-names: Kosogorov
+    given-names: N.
+version: 0.1.0.dev0
+date-released: 2026-12-01
+repository-code: "https://github.com/nkosogor/lwa-gpu-transients"
+keywords:
+  - radio astronomy
+  - fast radio bursts
+  - pulsars
+  - dedispersion
+  - GPU

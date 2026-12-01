@@ -1,0 +1,29 @@
+# Example site configuration for lwagt. Copy to e.g. config.local.yaml (git-ignored) and edit.
+# All values below are PLACEHOLDERS: no real hosts, users or paths belong in the repository.
+# Paths may use ~ and $ENVIRONMENT_VARIABLES. Use it with:  lwagt --site config.local.yaml ...
+# or export LWAGT_SITE_CONFIG=/path/to/config.local.yaml
+
+name: example
+
+# Named roots of input data (read-only for the pipeline).
+data_roots:
+  tbf: /path/to/tbf_dumps          # raw TBF voltage dumps (time machine)
+  beams: /path/to/beam_products    # beam HDF5 / raw files
+  voltage_beams: /path/to/psrfits  # real-time voltage-beam products
+
+# Calibration tables (time machine beamforming).
+cal_tables:
+  bandpass: /path/to/calibration/bandpass_table
+  delays: /path/to/calibration/delay_table
+
+# Fast local scratch for intermediate products (e.g. a RAM disk or local NVMe).
+scratch: $TMPDIR/lwagt_scratch
+
+# Where search products (candidates, clusters, panels) are written.
+output: ~/lwagt_output
+
+# Compiled CUDA kernel cache (default ~/.cache/lwagt/kernels).
+kernel_cache: ~/.cache/lwagt/kernels
+
+# CUDA devices to use.
+gpus: [0]

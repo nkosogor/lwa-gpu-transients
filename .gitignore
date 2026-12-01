@@ -30,3 +30,6 @@ htmlcov/
 config.local.*
 *.pem
 *.key
+
+# docs build output
+site/
