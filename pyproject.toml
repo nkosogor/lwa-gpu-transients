@@ -1,18 +1,22 @@
 [build-system]
-requires = ["setuptools>=64", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "lwagt"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "GPU-accelerated single-pulse / fast-transient searches for the OVRO-LWA"
 readme = "README.md"
-license = { text = "BSD-3-Clause" }
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
 # CI tests 3.10-3.12; 3.9 is kept installable for existing GPU-node environments.
 requires-python = ">=3.9"
 authors = [{ name = "N. Kosogorov" }]
 classifiers = [
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
     "Intended Audience :: Science/Research",
     "Topic :: Scientific/Engineering :: Astronomy",
 ]

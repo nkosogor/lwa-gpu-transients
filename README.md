@@ -46,8 +46,12 @@ skipped without a CUDA device).
 
 ## Status
 
-Early development: `core/` and `voltagebeam/` are implemented; `timemachine/` has the reader,
-beamformer and localisation; the fused time-machine pipeline is in progress.
+Version 0.1.0: `core/` and `voltagebeam/` are complete; `timemachine/` provides the TBF reader,
+beamformers, all-sky beam grid, correlator and localisation.
+
+## Acknowledgements
+
+Developed with assistance from Claude (Anthropic).
 
 ## License
 

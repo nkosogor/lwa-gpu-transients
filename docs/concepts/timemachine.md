@@ -103,8 +103,7 @@ For longer data, call `form_levels` block by block and hand each block to
   N = 32 in the same pass. Blocks must be a multiple of 4096 (N = 32) or 16384 (N = 128) samples.
 * `levels_reference` is the NumPy definition (tests).
 
-The fused end-to-end search (beamforming straight into dedispersion, no beam files) is not part of
-this release (`lwagt.timemachine.pipeline`).
+Beams can be written with `beamform_tbf` and searched with `lwagt.core.dedisp.search`.
 
 ## Localisation
 
@@ -133,4 +132,3 @@ res["direction"], res["fit"], res["snr"]
   outriggers with StEFCal against a user-supplied point-source model while holding a calibrated core,
   then smooths each antenna to delay + phase. On real data (core + ~100 outriggers, self-calibrated
   from the dump) single pulses were localised to ~2' (ionosphere-limited).
-* Measurement-set export for external imagers is not included yet.

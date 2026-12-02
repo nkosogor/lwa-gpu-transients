@@ -58,7 +58,7 @@ The best width per sample is kept if it exceeds the threshold (default 6).
 
 ## Backends
 
-* `backend="gpu"`: `GpuEngine` (CuPy). Reproduces the validated development engine bit for bit
+* `backend="gpu"`: `GpuEngine` (CuPy). Reproduces an independent earlier implementation bit for bit
   (B1133+16 beam: 1,810,441 identical candidates).
 * `backend="numpy"`: `reference_search`, same steps with exact per-channel delays and float
   arithmetic (int8 input quantisation emulated). Use it for tests and to check GPU results; on

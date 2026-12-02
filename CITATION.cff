@@ -6,8 +6,8 @@ license: BSD-3-Clause
 authors:
   - family-names: Kosogorov
     given-names: N.
-version: 0.1.0.dev0
-date-released: 2026-12-01
+version: 0.1.0
+date-released: 2026-12-02
 repository-code: "https://github.com/nkosogor/lwa-gpu-transients"
 keywords:
   - radio astronomy

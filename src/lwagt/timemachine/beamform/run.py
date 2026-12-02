@@ -1,8 +1,6 @@
 """Beamform a TBF file into beams in the core raw format (one fp16 file per beam).
 
-Synchronous driver (read a block, beamform it, write it): simple and adequate for a modest number of
-beams. The fused all-sky pipeline (beamforming straight into dedispersion, no beam files) lives in
-:mod:`lwagt.timemachine.pipeline`.
+Synchronous driver (read a block, beamform it, write it), adequate for a modest number of beams.
 """
 
 from __future__ import annotations

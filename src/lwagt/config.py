@@ -1,7 +1,7 @@
 """Site configuration (data roots, calibration tables, scratch space).
 
 Everything that depends on an installation lives in a YAML file passed on the command line
-(``lwagt --site site.yaml ...``) or via ``$LWAGT_SITE_CONFIG``; nothing site-specific is hard-coded in
+(``lwagt <command> --site site.yaml ...``) or via ``$LWAGT_SITE_CONFIG``; nothing site-specific is hard-coded in
 the package. See ``configs/example.yaml`` for all keys. Paths may use ``~`` and ``$VARS``.
 """
 

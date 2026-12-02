@@ -262,9 +262,9 @@ def make_plan(
 
 @dataclass(frozen=True)
 class UpchannelBranch:
-    """One up-channelisation branch of a multi-branch search (design hook, not used by the engine yet).
+    """One up-channelisation branch of a multi-branch search.
 
-    The time-machine search will form beams from the same coarse-channel voltages twice, with
+    A time-machine search can form beams from the same coarse-channel voltages twice, with
     different numbers of fine channels per coarse channel, and search each branch over its own DM
     range: finer channels reduce intra-channel smearing at high DM (at the cost of time resolution).
     Each branch gets an ordinary plan, ``make_plan(branch_freqs, branch_tsamp, dm_max=b.dm_hi,
@@ -283,7 +283,7 @@ class UpchannelBranch:
     dm_hi: float
 
 
-#: Planned time-machine branches: N = 32 below DM ~200 and N = 128 above (N = 128 gains 16-55 % S/N at
+#: Default time-machine branches: N = 32 below DM ~200 and N = 128 above (N = 128 gains 16-55 % S/N at
 #: DM 1000 for narrow pulses). The split DM is a tunable, not a validated constant.
 DEFAULT_TM_BRANCHES: tuple[UpchannelBranch, ...] = (
     UpchannelBranch(nfine=32, dm_lo=0.0, dm_hi=200.0),

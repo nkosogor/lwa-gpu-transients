@@ -1,6 +1,6 @@
 # Example site configuration for lwagt. Copy to e.g. config.local.yaml (git-ignored) and edit.
 # All values below are PLACEHOLDERS: no real hosts, users or paths belong in the repository.
-# Paths may use ~ and $ENVIRONMENT_VARIABLES. Use it with:  lwagt --site config.local.yaml ...
+# Paths may use ~ and $ENVIRONMENT_VARIABLES. Use it with:  lwagt <command> --site config.local.yaml ...
 # or export LWAGT_SITE_CONFIG=/path/to/config.local.yaml
 
 name: example

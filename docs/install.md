@@ -3,7 +3,7 @@
 Python >= 3.10 is tested (3.9 is kept importable for older GPU-node environments).
 
 ```bash
-git clone <repository URL> lwa-gpu-transients
+git clone https://github.com/nkosogor/lwa-gpu-transients.git
 cd lwa-gpu-transients
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"            # CPU: NumPy reference backend, tests, lint, docs

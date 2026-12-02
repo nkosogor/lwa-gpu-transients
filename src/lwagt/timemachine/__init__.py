@@ -11,6 +11,4 @@ xcorr
     Correlator with dispersion-delayed ON / OFF windows and optional up-channelisation.
 localize
     Calibration (gains, frame tie, point-source gain solver), DFT imaging, 2-D Gaussian fits.
-pipeline
-    Fused end-to-end search (beamforming straight into dedispersion): not included yet.
 """
